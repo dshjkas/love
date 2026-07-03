@@ -22,6 +22,8 @@ canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none}
 .music-btn.playing{background:rgba(255,107,138,0.4);border-color:rgba(255,107,138,0.7);box-shadow:0 0 16px rgba(255,107,138,0.5);animation:musicPulse 1.5s ease-in-out infinite,fadeIn 1s ease-out 3s forwards}
 @keyframes musicPulse{0%,100%{box-shadow:0 0 8px rgba(255,107,138,0.4)}50%{box-shadow:0 0 20px rgba(255,107,138,0.7)}}
 .music-hint{position:fixed;bottom:84px;right:16px;z-index:100;font-size:11px;color:rgba(255,180,200,0.7);letter-spacing:1px;text-align:right;pointer-events:none;animation:fadeIn 1s ease-out 3.3s forwards;opacity:0}
+.music-toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:200;background:rgba(255,107,138,0.9);color:#fff;padding:12px 24px;border-radius:24px;font-size:14px;letter-spacing:2px;pointer-events:none;opacity:0;transition:opacity 0.4s}
+.music-toast.show{opacity:1}
 </style>
 </head>
 <body>
@@ -36,13 +38,40 @@ canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none}
 <span id="musicIcon">&#9835;</span>
 </button>
 <div class="music-hint">苏打绿 · 小情歌</div>
+<div class="music-toast" id="musicToast">&#9835; 苏打绿 · 小情歌</div>
 
 <script>
 var bgm = new Audio();
-bgm.src = "https://music.163.com/song/media/outer/url?id=25640082.mp3";
-bgm.loop = true;
-bgm.volume = 0.5;
+// 网易云外链 - 苏打绿 小情歌 多个备选ID
+var songIds = ["385763", "167827", "25640082"];
+var currentId = 0;
+
+function tryPlay() {
+  var id = songIds[currentId];
+  bgm.src = "https://music.163.com/song/media/outer/url?id=" + id + ".mp3";
+  bgm.loop = true;
+  bgm.volume = 0.5;
+  bgm.play().then(function() {
+    document.getElementById("musicBtn").classList.add("playing");
+    musicPlaying = true;
+    showToast();
+  }).catch(function() {
+    // 当前ID失败，尝试下一个
+    currentId++;
+    if (currentId < songIds.length) {
+      tryPlay();
+    }
+  });
+}
+
 var musicPlaying = false;
+var firstInteraction = true;
+
+function showToast() {
+  var toast = document.getElementById("musicToast");
+  toast.classList.add("show");
+  setTimeout(function() { toast.classList.remove("show"); }, 2000);
+}
 
 function toggleMusic() {
   var btn = document.getElementById("musicBtn");
@@ -58,14 +87,31 @@ function toggleMusic() {
   }
 }
 
-document.addEventListener("DOMContentLoaded", function() {
-  setTimeout(function() {
-    bgm.play().then(function() {
-      document.getElementById("musicBtn").classList.add("playing");
-      musicPlaying = true;
-    }).catch(function() {});
-  }, 1000);
-});
+function startMusic() {
+  if (!musicPlaying) {
+    tryPlay();
+  }
+}
+
+// 页面加载后尝试自动播放（桌面端可能成功）
+setTimeout(function() {
+  tryPlay();
+}, 800);
+
+// 第一次用户交互时启动音乐（解决移动端自动播放限制）
+document.addEventListener("click", function() {
+  if (firstInteraction && !musicPlaying) {
+    firstInteraction = false;
+    startMusic();
+  }
+}, { once: false });
+
+document.addEventListener("touchstart", function() {
+  if (firstInteraction && !musicPlaying) {
+    firstInteraction = false;
+    startMusic();
+  }
+}, { once: false, passive: true });
 </script>
 
 <script>
@@ -83,7 +129,7 @@ var lastTime=0,spawnInterval=0;
 function update(dt){spawnInterval+=dt;if(particles.length<55&&spawnInterval>80){spawnInterval=0;particles.push(spawnParticle())}for(var i=particles.length-1;i>=0;i--){var p=particles[i];p.x+=p.speedX;p.y+=p.speedY;p.rotation+=p.rotSpeed;p.life-=p.decay;if(p.life<=0||p.y<-60||p.x<-60||p.x>W+60)particles.splice(i,1)}for(var j=burstParticles.length-1;j>=0;j--){var b=burstParticles[j];b.x+=b.vx;b.y+=b.vy;b.vy+=0.04;b.life-=b.decay;if(b.life<=0)burstParticles.splice(j,1)}for(var k=0;k<stars.length;k++)stars[k].twinkle+=stars[k].speed}
 function draw(){ctx.clearRect(0,0,W,H);for(var k=0;k<stars.length;k++){var s=stars[k],alpha=0.4+Math.sin(s.twinkle)*0.3;ctx.fillStyle="rgba(255,255,255,"+alpha+")";ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill()}for(var i=0;i<particles.length;i++){var p=particles[i];ctx.fillStyle=p.color;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rotation);drawHeart(ctx,0,0,p.size,p.alpha*p.life);ctx.restore()}for(var j=0;j<burstParticles.length;j++){var b=burstParticles[j];ctx.fillStyle=b.color;drawHeart(ctx,b.x,b.y,b.size,b.life)}}
 function loop(ts){if(!lastTime)lastTime=ts;var dt=Math.min(ts-lastTime,50);lastTime=ts;update(dt);draw();requestAnimationFrame(loop)}
-function onTap(e){var cx,cy;if(e.touches){cx=e.touches[0].clientX;cy=e.touches[0].clientY}else{cx=e.clientX;cy=e.clientY}spawnBurst(cx,cy)}
+function onTap(e){if(!musicPlaying){startMusic()}var cx,cy;if(e.touches){cx=e.touches[0].clientX;cy=e.touches[0].clientY}else{cx=e.clientX;cy=e.clientY}spawnBurst(cx,cy)}
 document.addEventListener("click",onTap);document.addEventListener("touchstart",function(e){if(e.touches.length===1)onTap(e)},{passive:true});
 setInterval(function(){spawnBurst(Math.random()*W,Math.random()*H*0.7)},5000);
 requestAnimationFrame(loop)})();
