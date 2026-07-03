@@ -17,6 +17,11 @@ canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none}
 @keyframes scaleIn{from{opacity:0;transform:scale(0.3)}to{opacity:1;transform:scale(1)}}
 @keyframes heartbeatAnim{0%,100%{transform:scale(1)}15%{transform:scale(1.25)}30%{transform:scale(1)}45%{transform:scale(1.2)}60%{transform:scale(1)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.music-btn{position:fixed;bottom:32px;right:24px;z-index:100;width:44px;height:44px;border-radius:50%;background:rgba(255,107,138,0.25);border:1px solid rgba(255,107,138,0.4);color:#ff6b8a;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;transition:all 0.3s;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);-webkit-tap-highlight-color:transparent;outline:none;animation:fadeIn 1s ease-out 3s forwards;opacity:0}
+.music-btn:active{transform:scale(0.9);background:rgba(255,107,138,0.45)}
+.music-btn.playing{background:rgba(255,107,138,0.4);border-color:rgba(255,107,138,0.7);box-shadow:0 0 16px rgba(255,107,138,0.5);animation:musicPulse 1.5s ease-in-out infinite,fadeIn 1s ease-out 3s forwards}
+@keyframes musicPulse{0%,100%{box-shadow:0 0 8px rgba(255,107,138,0.4)}50%{box-shadow:0 0 20px rgba(255,107,138,0.7)}}
+.music-hint{position:fixed;bottom:84px;right:16px;z-index:100;font-size:11px;color:rgba(255,180,200,0.7);letter-spacing:1px;text-align:right;pointer-events:none;animation:fadeIn 1s ease-out 3.3s forwards;opacity:0}
 </style>
 </head>
 <body>
@@ -27,23 +32,59 @@ canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none}
 <div class="heartbeat">&#10084;&#65039;</div>
 <div class="sub">你是我最美好的遇见</div>
 </div>
+<button class="music-btn" id="musicBtn" onclick="toggleMusic()">
+<span id="musicIcon">&#9835;</span>
+</button>
+<div class="music-hint">苏打绿 · 小情歌</div>
+
 <script>
-(function(){var c=document.getElementById('c'),ctx=c.getContext('2d'),W,H,particles=[],stars=[],burstParticles=[];
+var bgm = new Audio();
+bgm.src = "https://music.163.com/song/media/outer/url?id=25640082.mp3";
+bgm.loop = true;
+bgm.volume = 0.5;
+var musicPlaying = false;
+
+function toggleMusic() {
+  var btn = document.getElementById("musicBtn");
+  if (musicPlaying) {
+    bgm.pause();
+    btn.classList.remove("playing");
+    musicPlaying = false;
+  } else {
+    bgm.play().then(function() {
+      btn.classList.add("playing");
+      musicPlaying = true;
+    }).catch(function() {});
+  }
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+  setTimeout(function() {
+    bgm.play().then(function() {
+      document.getElementById("musicBtn").classList.add("playing");
+      musicPlaying = true;
+    }).catch(function() {});
+  }, 1000);
+});
+</script>
+
+<script>
+(function(){var c=document.getElementById("c"),ctx=c.getContext("2d"),W,H,particles=[],stars=[],burstParticles=[];
 function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight}
-resize();window.addEventListener('resize',resize);
+resize();window.addEventListener("resize",resize);
 var heartPath=[],heartSteps=80;
 for(var i=0;i<=heartSteps;i++){var t=(i/heartSteps)*Math.PI*2;heartPath.push({x:16*Math.pow(Math.sin(t),3),y:-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))})}
 function drawHeart(ctx,cx,cy,size,alpha){ctx.save();ctx.globalAlpha=alpha;ctx.translate(cx,cy);ctx.scale(size/16,size/16);ctx.beginPath();for(var i=0;i<heartPath.length;i++){var p=heartPath[i];if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)}ctx.closePath();ctx.fill();ctx.restore()}
 for(var si=0;si<80;si++)stars.push({x:Math.random()*400,y:Math.random()*800,r:Math.random()*1.5+0.5,twinkle:Math.random()*Math.PI*2,speed:Math.random()*0.02+0.01});
-function spawnParticle(){var colors=['#ff6b8a','#ff8fa3','#ffb3c6','#ff4d6d','#ff3366','#ff7597','#ff99ac','#ffc2d1','#e83e6c','#f4728a'];return{x:Math.random()*W,y:H+30,size:Math.random()*22+8,speedX:(Math.random()-0.5)*0.6,speedY:-(Math.random()*1.4+0.6),alpha:Math.random()*0.6+0.4,color:colors[Math.floor(Math.random()*colors.length)],rotation:Math.random()*Math.PI*2,rotSpeed:(Math.random()-0.5)*0.03,life:1,decay:Math.random()*0.004+0.003}}
-function spawnBurst(cx,cy){var colors=['#ff6b8a','#ff4d6d','#ff8fa3','#ffb3c6','#ff3366','#fff'];for(var i=0;i<24;i++){var angle=(i/24)*Math.PI*2+Math.random()*0.2,speed=Math.random()*4+2;burstParticles.push({x:cx,y:cy,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,size:Math.random()*14+6,alpha:1,color:colors[Math.floor(Math.random()*colors.length)],life:1,decay:Math.random()*0.015+0.012})}}
+function spawnParticle(){var colors=["#ff6b8a","#ff8fa3","#ffb3c6","#ff4d6d","#ff3366","#ff7597","#ff99ac","#ffc2d1","#e83e6c","#f4728a"];return{x:Math.random()*W,y:H+30,size:Math.random()*22+8,speedX:(Math.random()-0.5)*0.6,speedY:-(Math.random()*1.4+0.6),alpha:Math.random()*0.6+0.4,color:colors[Math.floor(Math.random()*colors.length)],rotation:Math.random()*Math.PI*2,rotSpeed:(Math.random()-0.5)*0.03,life:1,decay:Math.random()*0.004+0.003}}
+function spawnBurst(cx,cy){var colors=["#ff6b8a","#ff4d6d","#ff8fa3","#ffb3c6","#ff3366","#fff"];for(var i=0;i<24;i++){var angle=(i/24)*Math.PI*2+Math.random()*0.2,speed=Math.random()*4+2;burstParticles.push({x:cx,y:cy,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,size:Math.random()*14+6,alpha:1,color:colors[Math.floor(Math.random()*colors.length)],life:1,decay:Math.random()*0.015+0.012})}}
 for(var pi=0;pi<30;pi++){var p=spawnParticle();p.y=Math.random()*H;p.life=Math.random();particles.push(p)}
 var lastTime=0,spawnInterval=0;
 function update(dt){spawnInterval+=dt;if(particles.length<55&&spawnInterval>80){spawnInterval=0;particles.push(spawnParticle())}for(var i=particles.length-1;i>=0;i--){var p=particles[i];p.x+=p.speedX;p.y+=p.speedY;p.rotation+=p.rotSpeed;p.life-=p.decay;if(p.life<=0||p.y<-60||p.x<-60||p.x>W+60)particles.splice(i,1)}for(var j=burstParticles.length-1;j>=0;j--){var b=burstParticles[j];b.x+=b.vx;b.y+=b.vy;b.vy+=0.04;b.life-=b.decay;if(b.life<=0)burstParticles.splice(j,1)}for(var k=0;k<stars.length;k++)stars[k].twinkle+=stars[k].speed}
-function draw(){ctx.clearRect(0,0,W,H);for(var k=0;k<stars.length;k++){var s=stars[k],alpha=0.4+Math.sin(s.twinkle)*0.3;ctx.fillStyle='rgba(255,255,255,'+alpha+')';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill()}for(var i=0;i<particles.length;i++){var p=particles[i];ctx.fillStyle=p.color;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rotation);drawHeart(ctx,0,0,p.size,p.alpha*p.life);ctx.restore()}for(var j=0;j<burstParticles.length;j++){var b=burstParticles[j];ctx.fillStyle=b.color;drawHeart(ctx,b.x,b.y,b.size,b.life)}}
+function draw(){ctx.clearRect(0,0,W,H);for(var k=0;k<stars.length;k++){var s=stars[k],alpha=0.4+Math.sin(s.twinkle)*0.3;ctx.fillStyle="rgba(255,255,255,"+alpha+")";ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill()}for(var i=0;i<particles.length;i++){var p=particles[i];ctx.fillStyle=p.color;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rotation);drawHeart(ctx,0,0,p.size,p.alpha*p.life);ctx.restore()}for(var j=0;j<burstParticles.length;j++){var b=burstParticles[j];ctx.fillStyle=b.color;drawHeart(ctx,b.x,b.y,b.size,b.life)}}
 function loop(ts){if(!lastTime)lastTime=ts;var dt=Math.min(ts-lastTime,50);lastTime=ts;update(dt);draw();requestAnimationFrame(loop)}
 function onTap(e){var cx,cy;if(e.touches){cx=e.touches[0].clientX;cy=e.touches[0].clientY}else{cx=e.clientX;cy=e.clientY}spawnBurst(cx,cy)}
-document.addEventListener('click',onTap);document.addEventListener('touchstart',function(e){if(e.touches.length===1)onTap(e)},{passive:true});
+document.addEventListener("click",onTap);document.addEventListener("touchstart",function(e){if(e.touches.length===1)onTap(e)},{passive:true});
 setInterval(function(){spawnBurst(Math.random()*W,Math.random()*H*0.7)},5000);
 requestAnimationFrame(loop)})();
 </script>
